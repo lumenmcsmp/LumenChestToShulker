@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 /** C2S: start an organize job. Values are clamped server-side. */
 public record RequestPayload(int mode, int radius, boolean mixOverflow, String include, String exclude) implements CustomPacketPayload {
     public static final Type<RequestPayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath("chesttoshulker", "request"));
+            new Type<>(Identifier.fromNamespaceAndPath("chesttoshulker", "request_v2"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, RequestPayload::mode,
             ByteBufCodecs.VAR_INT, RequestPayload::radius,

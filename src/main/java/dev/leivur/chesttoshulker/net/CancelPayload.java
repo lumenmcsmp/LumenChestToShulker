@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 /** C2S: cancel the running job. */
 public record CancelPayload() implements CustomPacketPayload {
     public static final Type<CancelPayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath("chesttoshulker", "cancel"));
+            new Type<>(Identifier.fromNamespaceAndPath("chesttoshulker", "cancel_v2"));
     public static final StreamCodec<RegistryFriendlyByteBuf, CancelPayload> CODEC =
             StreamCodec.unit(new CancelPayload());
 

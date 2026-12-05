@@ -16,7 +16,7 @@ public record ProgressPayload(int state, int itemsMoved, int containersLeft, int
     public static final int SCANNING = 0, MOVING = 1, DONE = 2, CANCELLED = 3, NO_SPACE = 4;
 
     public static final Type<ProgressPayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath("chesttoshulker", "progress"));
+            new Type<>(Identifier.fromNamespaceAndPath("chesttoshulker", "progress_v2"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ProgressPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ProgressPayload::state,
             ByteBufCodecs.VAR_INT, ProgressPayload::itemsMoved,

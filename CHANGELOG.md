@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.2
+- Network channel ids now end in `_v2`. Clients on an older jar no longer share a channel with the server, so the mod stays inactive for them instead of causing a decode error. Client and server must both be 0.5.2.
+
 ## 0.5.1
 - The unload button (empty full shulkers into an open chest) moved to StashRange, which is about moving items between your inventory and containers. Nothing else changes.
 
