@@ -3,7 +3,6 @@ package dev.leivur.chesttoshulker;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.leivur.chesttoshulker.data.ClientConfig;
 import dev.leivur.chesttoshulker.data.Lang;
-import dev.leivur.chesttoshulker.gui.OrganizeScreen;
 import dev.leivur.chesttoshulker.gui.ResultText;
 import dev.leivur.chesttoshulker.gui.ResultToast;
 import dev.leivur.chesttoshulker.mixin.AbstractContainerScreenAccessor;
@@ -90,7 +89,7 @@ public class ChestToShulkerClient implements ClientModInitializer {
             client.player.sendOverlayMessage(dev.leivur.chesttoshulker.data.Lang.t("need_leivurui"));
             return;
         }
-        client.setScreenAndShow(new OrganizeScreen(client.gui.screen()));
+        LibGate.openPanel(client, client.gui.screen());
     }
 
     private static void showProgress(Minecraft client, ProgressPayload p) {
