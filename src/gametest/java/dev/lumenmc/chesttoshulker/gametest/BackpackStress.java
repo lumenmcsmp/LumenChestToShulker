@@ -23,7 +23,7 @@ final class BackpackStress {
     static void setup(ServerPlayer p, int boxes, boolean open) {
         p.closeContainer();
         p.getInventory().clearContent();
-        ItemStack bag = new ItemStack(ModItems.BACKPACK);
+        ItemStack bag = ModItems.backpack();
         NonNullList<ItemStack> items = NonNullList.withSize(BackpackLayout.TOTAL, ItemStack.EMPTY);
         for (int i = 0; i < boxes && i < 26; i++) items.set(i, new ItemStack(Items.SHULKER_BOX));
         items.set(Math.min(boxes, 26), new ItemStack(Items.IRON_INGOT, 5)); // clutter that must stay put
