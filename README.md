@@ -64,7 +64,7 @@ Items stay in the chest if nothing fits, so nothing is ever lost.
 
 ### With LumenBackpacks (optional, server side)
 
-If [LumenBackpacks](https://github.com/lumenmcsmp/LumenBackpacks) 0.1.0+ is installed, the shulker boxes inside the player's backpacks (the worn one first, then any carried) are filled too, with the same rules as the ones in the inventory: they are never emptied, and everything that cannot be placed stays in the chest. Inventory shulkers fill first, then the backpack ones. Empty shulkers stacked inside a backpack are not split (only stacks in the inventory are). It works while the backpack is open. Turn it off with `useBackpackShulkers: false`. The mod only uses LumenBackpacks' server API, loaded when the mod is present. To build from source, put `lumenbackpacks-<version>+26.3.jar` (from the LumenBackpacks build) in `libs/`. 
+If [LumenBackpacks](https://github.com/lumenmcsmp/LumenBackpacks) 0.4.0+ is installed, the shulker boxes inside the player's backpacks (the worn one first, then any carried) are filled too, with the same rules as the ones in the inventory: they are never emptied, and everything that cannot be placed stays in the chest. Inventory shulkers fill first, then the backpack ones. Empty shulkers stacked inside a backpack are not split (only stacks in the inventory are). It works while the backpack is open. Turn it off with `useBackpackShulkers: false`. The mod only uses LumenBackpacks' server API, loaded when the mod is present. To build from source, put `lumenbackpacks-<version>+26.3.jar` (from the LumenBackpacks build) in `libs/`. 
 
 ## Server config (`config/lumenchesttoshulker/config.json`)
 

@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class ServerStressTest implements ModInitializer {
     private static final long MAX_TICK_NANOS = 50_000_000L;
 
-    private enum Stage { WAIT, RUN_1, RUN_2, RUN_3, RUN_4, RUN_5, RUN_6, DONE }
+    private enum Stage { WAIT, RUN_1, RUN_2, RUN_3, RUN_4, RUN_5, RUN_6, RUN_7, RUN_8, DONE }
 
     private final List<String> log = new ArrayList<>();
     private Stage stage = Stage.WAIT;
@@ -90,7 +90,9 @@ public class ServerStressTest implements ModInitializer {
                 case RUN_3 -> checkRun(server, dt, 3, Stage.RUN_4);
                 case RUN_4 -> checkRun(server, dt, 4, Stage.RUN_5);
                 case RUN_5 -> checkRun(server, dt, 5, Stage.RUN_6);
-                case RUN_6 -> checkRun(server, dt, 6, Stage.DONE);
+                case RUN_6 -> checkRun(server, dt, 6, Stage.RUN_7);
+                case RUN_7 -> checkRun(server, dt, 7, Stage.RUN_8);
+                case RUN_8 -> checkRun(server, dt, 8, Stage.DONE);
                 case DONE -> {}
             }
         } catch (Throwable t) {
@@ -113,6 +115,12 @@ public class ServerStressTest implements ModInitializer {
             ServerPlayer old = player;
             player = BackpackStress.menuPlayer(server(), old);
             BackpackStress.setup(player, 20, true);
+        } else if (run == 7) { // 108-slot backpack, 20 shulkers only in hidden rows (slots 60..79), closed, none in the inventory
+            BackpackStress.setup(player, 20, false, 60);
+        } else if (run == 8) { // same, backpack OPEN (scrolled to the top, so the shulkers are not even visible)
+            ServerPlayer old = player;
+            player = BackpackStress.menuPlayer(server(), old);
+            BackpackStress.setup(player, 20, true, 60);
         } else {
             BackpackStress.setup(player, 0, false);
             dev.lumenmc.backpacks.WornBackpack.set(player, ItemStack.EMPTY);
@@ -122,7 +130,7 @@ public class ServerStressTest implements ModInitializer {
         last.set(null);
         maxJobTick = 0;
         jobTicks = 0;
-        GroupMode mode = run == 3 || run == 6 ? GroupMode.MIXED : GroupMode.PER_ITEM;
+        GroupMode mode = run == 3 || run == 6 || run == 8 ? GroupMode.MIXED : GroupMode.PER_ITEM;
         external.clear();
         positions = StressSupport.positions(chests);
         if (run == 4) before = StressSupport.countLive((ServerLevel) player.level(), positions, player, external);
@@ -208,6 +216,21 @@ public class ServerStressTest implements ModInitializer {
             if (inBag <= 0) fail("run 6: backpack shulkers were not used while the backpack was open");
             if (mismatch != null) fail("run 6: open backpack menu out of sync: " + mismatch);
             player.closeContainer();
+        }
+        if (run == 7 || run == 8) {
+            long inBag = BackpackStress.itemsInShulkers(player);
+            log("run " + run + ": items inside hidden-row backpack shulkers=" + inBag + " shulkers=" + p.shulkers());
+            if (inBag <= 0) fail("run " + run + ": shulkers in slots >54 were not found/used");
+            if (p.shulkers() < 1) fail("run " + run + ": no shulker counted");
+            if (run == 7 && BackpackStress.maxTypesPerShulker(player) > 1) fail("run 7: a backpack shulker was mixed in PER_ITEM mode");
+            boolean clutter = BackpackStress.contents(player).stream().anyMatch(x -> x.is(net.minecraft.world.item.Items.IRON_INGOT) && x.getCount() == 5);
+            if (!clutter) fail("run " + run + ": the clutter stack inside the backpack changed");
+            if (run == 8) {
+                String mm = BackpackStress.menuMismatch(player), cm = BackpackStress.serverContainerMismatch(player);
+                if (mm != null) fail("run 8: open menu out of sync: " + mm);
+                if (cm != null) fail("run 8: server container out of sync: " + cm);
+                player.closeContainer();
+            }
         }
         if (run == 3 && p.state() != ProgressPayload.DONE) fail("run 3 (mixed, 30 shulkers) should fit, state=" + p.state());
         if (failed) {

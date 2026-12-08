@@ -36,7 +36,7 @@
   },
   "suggests": {
     "easyshulkerboxes": "*",
-    "lumenbackpacks": ">=0.1.0",
+    "lumenbackpacks": ">=0.4.0",
     "modmenu": "*"
   },
   "mixins": [

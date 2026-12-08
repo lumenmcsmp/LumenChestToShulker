@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+- Compatible with LumenBackpacks 0.4.0 (27/54/81/108 slots with scrolling): shulkers in any slot, including hidden rows, are found and used. The optional dependency is now `>=0.4.0`.
+- Tests: new server-test runs with a 108-slot backpack whose shulkers sit only in slots above 54, closed and open (item conservation by count).
+
 ## 0.7.1
 - Keybinds are now unbound by default; assign them in Controls.
 

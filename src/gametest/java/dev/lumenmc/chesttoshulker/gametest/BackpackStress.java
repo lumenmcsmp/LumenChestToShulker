@@ -21,12 +21,17 @@ final class BackpackStress {
 
     /** Clears the player, wears a backpack holding {@code boxes} empty shulkers (+ an iron ingot stack) and optionally opens it. */
     static void setup(ServerPlayer p, int boxes, boolean open) {
+        setup(p, boxes, open, 0);
+    }
+
+    /** Same, with the shulkers in slots {@code first..first+boxes-1} (use first >= 54 for a 108-slot backpack with hidden rows). */
+    static void setup(ServerPlayer p, int boxes, boolean open, int first) {
         p.closeContainer();
         p.getInventory().clearContent();
         ItemStack bag = ModItems.backpack();
         NonNullList<ItemStack> items = NonNullList.withSize(BackpackLayout.TOTAL, ItemStack.EMPTY);
-        for (int i = 0; i < boxes && i < 26; i++) items.set(i, new ItemStack(Items.SHULKER_BOX));
-        items.set(Math.min(boxes, 26), new ItemStack(Items.IRON_INGOT, 5)); // clutter that must stay put
+        for (int i = 0; i < boxes && first + i < BackpackLayout.STORAGE_MAX - 1; i++) items.set(first + i, new ItemStack(Items.SHULKER_BOX));
+        items.set(first == 0 ? Math.min(boxes, 26) : BackpackLayout.STORAGE_MAX - 1, new ItemStack(Items.IRON_INGOT, 5)); // clutter that must stay put
         BackpackData.write(bag, items);
         WornBackpack.set(p, bag);
         if (open && !dev.lumenmc.backpacks.BackpackAccess.openWorn(p)) throw new IllegalStateException("could not open the worn backpack");
@@ -79,10 +84,24 @@ final class BackpackStress {
     static String menuMismatch(ServerPlayer p) {
         if (!(p.containerMenu instanceof BackpackMenu m)) return "backpack menu is not open any more";
         List<ItemStack> saved = contents(p);
-        for (int i = 0; i < m.storageSlots(); i++) {
+        // visible slots scroll: the REAL index is the slot's container slot
+        for (int i = 0; i < m.visibleStorageSlots(); i++) {
+            int real = m.getSlot(i).getContainerSlot();
             ItemStack live = m.getSlot(i).getItem();
+            ItemStack disk = real < saved.size() ? saved.get(real) : ItemStack.EMPTY;
+            if (!ItemStack.matches(live, disk)) return "slot " + real + " live=" + live + " saved=" + disk;
+        }
+        return null;
+    }
+
+    /** Menu check over the whole container (all effective slots, hidden rows too). */
+    static String serverContainerMismatch(ServerPlayer p) {
+        if (!(p.containerMenu instanceof BackpackMenu m)) return "backpack menu is not open any more";
+        List<ItemStack> saved = contents(p);
+        net.minecraft.world.Container c = m.serverContainer();
+        for (int i = 0; i < c.getContainerSize() && i < dev.lumenmc.backpacks.BackpackLayout.STORAGE_MAX; i++) {
             ItemStack disk = i < saved.size() ? saved.get(i) : ItemStack.EMPTY;
-            if (!ItemStack.matches(live, disk)) return "slot " + i + " live=" + live + " saved=" + disk;
+            if (!ItemStack.matches(c.getItem(i), disk)) return "container slot " + i + " live=" + c.getItem(i) + " saved=" + disk;
         }
         return null;
     }
