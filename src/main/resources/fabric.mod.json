@@ -3,14 +3,14 @@
   "id": "lumenchesttoshulker",
   "version": "${version}",
   "name": "LumenChestToShulker",
-  "description": "Move the contents of nearby chests into the shulker boxes in your inventory, sorted and compact, in server-side time-budgeted batches.\n\nReport issues to: https://github.com/lumenmcsmp/ChestToShulker/issues",
+  "description": "Move the contents of nearby chests into the shulker boxes in your inventory, sorted and compact, in server-side time-budgeted batches.\n\nReport issues to: https://github.com/lumenmcsmp/LumenChestToShulker/issues",
   "authors": [
     "LumenMC"
   ],
   "contact": {
-    "homepage": "https://github.com/lumenmcsmp/ChestToShulker",
-    "sources": "https://github.com/lumenmcsmp/ChestToShulker",
-    "issues": "https://github.com/lumenmcsmp/ChestToShulker/issues"
+    "homepage": "https://github.com/lumenmcsmp/LumenChestToShulker",
+    "sources": "https://github.com/lumenmcsmp/LumenChestToShulker",
+    "issues": "https://github.com/lumenmcsmp/LumenChestToShulker/issues"
   },
   "license": "MIT",
   "environment": "*",
