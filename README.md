@@ -2,7 +2,7 @@
 
 ![The result pop-up after a run](docs/thumbnail.png)
 
-**Report issues to:** https://github.com/LeivurGargiulo/ChestToShulker/issues
+**Report issues to:** https://github.com/lumenmcsmp/ChestToShulker/issues
 
 Fabric mod for Minecraft **26.3** (Java 25). Empties the chests around you into the shulker boxes in your
 inventory, sorted and compact, without lagging the server.
@@ -13,7 +13,7 @@ a shulker of only stone, a shulker of only dirt, a shulker of only grass, and so
 It is meant to be used next to [Easy Shulker Boxes](https://github.com/Fuzss/easy-shulker-boxes) (client and
 server), which lets you take items out of shulkers straight from the inventory. It is not a hard dependency.
 
-**Recommends [LeivurUI](https://github.com/LeivurGargiulo/LeivurUI) 0.1.9 or newer** (shared GUI library) on the client for the settings screen and panel. Not needed on a server; without it the mod still works and just skips the GUI. To build from source, put `leivurui-<version>+26.3.jar` (built from the LeivurUI repo) in `libs/`.
+**Recommends [LeivurUI](https://github.com/lumenmcsmp/LeivurUI) 0.1.9 or newer** (shared GUI library) on the client for the settings screen and panel. Not needed on a server; without it the mod still works and just skips the GUI. To build from source, put `leivurui-<version>+26.3.jar` (built from the LeivurUI repo) in `libs/`.
 
 ## Install
 
@@ -28,7 +28,7 @@ does the moving, the client only sends a request and shows progress. In singlepl
 - **Result pop-up**: when a run ends you get a toast with what happened: items moved from how many chests into how
   many shulkers, how many items did not fit (not enough shulker space), and whether items were mixed or not.
 - **Panel checks**: item filters turn red and the status line names the bad entry (unknown item, invalid id or tag); Start is disabled until they are fixed or when the server does not have the mod; while a run is active the status line shows live progress and Stop is enabled. Every control has a tooltip.
-- The **unload button** (empty full shulkers into an open chest) lives in [StashRange](https://github.com/LeivurGargiulo/StashRange) since StashRange 0.5.0 / ChestToShulker 0.5.1, next to the other tools that move items between your inventory and containers.
+- The **unload button** (empty full shulkers into an open chest) lives in [StashRange](https://github.com/lumenmcsmp/StashRange) since StashRange 0.5.0 / ChestToShulker 0.5.1, next to the other tools that move items between your inventory and containers.
 - **Options** (button in the panel, or Mod Menu): language (Auto / English / Español) and the pop-up on/off.
 
 ![Panel](docs/panel.png)
