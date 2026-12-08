@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1
+- Keybinds are now unbound by default; assign them in Controls.
+
 ## 0.7.0
 - New: if LumenBackpacks is installed, the shulker boxes inside the player's backpacks (worn first, then carried) are also destinations, with the same rules as inventory shulkers (never emptied, nothing lost or duplicated, inventory ones fill first). Works with the backpack open. Stacks of empty shulkers inside a backpack are not split.
 - New server option `useBackpackShulkers` (default true); no effect without LumenBackpacks, which stays an optional dependency (only its server API is used).

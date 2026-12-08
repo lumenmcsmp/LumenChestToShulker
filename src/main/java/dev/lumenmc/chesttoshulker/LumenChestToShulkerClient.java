@@ -37,9 +37,9 @@ public class LumenChestToShulkerClient implements ClientModInitializer {
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(LumenChestToShulker.MOD_ID, "main"));
         runKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lumenchesttoshulker.run",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_G, category));
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
         panelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lumenchesttoshulker.panel",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_H, category));
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
 
         ClientPlayNetworking.registerGlobalReceiver(ProgressPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> showProgress(context.client(), payload)));
