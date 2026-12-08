@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5
+No network or config format change.
+- LumenBackpacks 0.4.2 size cap (1,000,000 bytes per backpack): filling the shulkers inside a backpack can no longer grow it past that. What does not fit stays in the chest (or goes to another shulker). Topping up stacks already there still works, also in a backpack over the cap.
+- Built against LumenBackpacks 0.4.2. Older versions have no cap, so none is checked.
+- Tests: closed and open backpack, several shulkers filled in one tick, over-cap backpack.
+
 ## 0.7.4
 No network or config format change.
 - Fixed: a LumenBackpacks backpack sitting in a chest (or a chest item or bundle carrying one) was moved into a shulker. It now stays where it is. Detected by `custom_data` only, LumenBackpacks is not needed.

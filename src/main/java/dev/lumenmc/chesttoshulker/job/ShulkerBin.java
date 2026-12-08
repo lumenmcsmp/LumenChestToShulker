@@ -25,6 +25,14 @@ public final class ShulkerBin {
 
         /** Called after the contents of {@link #current()} changed, to persist them (e.g. save the backpack). */
         void saved();
+
+        /**
+         * Whether the shulker may become {@code after} (it is about to receive items from outside), e.g. without taking the
+         * backpack around it over its size limit. A yes is remembered: later answers count it, written back or not.
+         */
+        default boolean fits(ItemStack after) {
+            return true;
+        }
     }
 
     public final int inventorySlot;
@@ -136,7 +144,35 @@ public final class ShulkerBin {
     public ItemStack insert(ItemStack stack) {
         ItemStack rest = stack.copy();
         if (!usable || refuses(rest)) return rest;
-        int before = rest.getCount();
+        if (backing == null) fill(rest, false);
+        else fillLimited(rest);
+        if (rest.getCount() < stack.getCount()) { // something really went in (an earlier insert may have left dirty set)
+            keys.add(Grouper.key(stack, mode));
+            touched = true;
+        }
+        return rest;
+    }
+
+    /** {@link #fill} held to what the backing allows: all of it, else only topping up stacks already there, else nothing. */
+    private void fillLimited(ItemStack rest) {
+        int count = rest.getCount();
+        java.util.List<ItemStack> saved = items.stream().map(ItemStack::copy).toList();
+        int savedAdded = added.size();
+        boolean savedDirty = dirty;
+        for (boolean mergeOnly : new boolean[] {false, true}) {
+            fill(rest, mergeOnly);
+            if (rest.getCount() == count) return;
+            ItemStack after = shulker.copy();
+            after.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+            if (backing.fits(after)) return;
+            for (int i = 0; i < SIZE; i++) items.set(i, saved.get(i).copy());
+            while (added.size() > savedAdded) added.removeLast();
+            dirty = savedDirty;
+            rest.setCount(count);
+        }
+    }
+
+    private void fill(ItemStack rest, boolean mergeOnly) {
         for (int i = 0; i < SIZE && !rest.isEmpty(); i++) {
             ItemStack s = items.get(i);
             if (s.isEmpty() || !ItemStack.isSameItemSameComponents(s, rest)) continue;
@@ -149,7 +185,7 @@ public final class ShulkerBin {
                 dirty = true;
             }
         }
-        for (int i = 0; i < SIZE && !rest.isEmpty(); i++) {
+        for (int i = 0; !mergeOnly && i < SIZE && !rest.isEmpty(); i++) {
             if (!items.get(i).isEmpty()) continue;
             int move = Math.min(rest.getMaxStackSize(), rest.getCount());
             added.add(rest.copyWithCount(move));
@@ -157,11 +193,6 @@ public final class ShulkerBin {
             rest.shrink(move);
             dirty = true;
         }
-        if (rest.getCount() < before) { // something really went in (an earlier insert may have left dirty set)
-            keys.add(Grouper.key(stack, mode));
-            touched = true;
-        }
-        return rest;
     }
 
     /** True once something was put into this shulker during the run. */
