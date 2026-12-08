@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+- Renamed from ChestToShulker to LumenChestToShulker. Mod id is now `lumenchesttoshulker`, the jar is `lumenchesttoshulker-<version>+26.3.jar`, the Java package is `dev.lumenmc.chesttoshulker`.
+- Network channel ids moved to the `lumenchesttoshulker` namespace: client and server must both be 0.6.0; older jars stay inert.
+- Config folder moved to `config/lumenchesttoshulker/`. On first start the old `config/chesttoshulker/config.json` and `client.json` are copied once (the old folder is not deleted).
+- The operator command is now `/lumenchesttoshulker` (was `/chesttoshulker`). Keybinds are reset, and saved button positions (Screen buttons) are lost because their ids carry the mod id.
+- Uses LumenUI 0.3.0 (the renamed LeivurUI); the optional dependency id is now `lumenui`.
+
 ## 0.5.3
 - Fix: the client crashed on startup without LeivurUI installed (the panel screen was constructed straight from the client class). LeivurUI is optional again, as documented. No change for players who have it. The server side is unchanged.
 

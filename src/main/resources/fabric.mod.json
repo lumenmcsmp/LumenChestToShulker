@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "chesttoshulker",
+  "id": "lumenchesttoshulker",
   "version": "${version}",
-  "name": "ChestToShulker",
+  "name": "LumenChestToShulker",
   "description": "Move the contents of nearby chests into the shulker boxes in your inventory, sorted and compact, in server-side time-budgeted batches.\n\nReport issues to: https://github.com/lumenmcsmp/ChestToShulker/issues",
   "authors": [
     "LumenMC"
@@ -16,13 +16,13 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "dev.leivur.chesttoshulker.ChestToShulker"
+      "dev.lumenmc.chesttoshulker.LumenChestToShulker"
     ],
     "client": [
-      "dev.leivur.chesttoshulker.ChestToShulkerClient"
+      "dev.lumenmc.chesttoshulker.LumenChestToShulkerClient"
     ],
     "modmenu": [
-      "dev.leivur.chesttoshulker.ModMenuIntegration"
+      "dev.lumenmc.chesttoshulker.ModMenuIntegration"
     ]
   },
   "depends": {
@@ -32,14 +32,14 @@
     "fabric-api": "*"
   },
   "recommends": {
-    "leivurui": ">=0.2.0"
+    "lumenui": ">=0.3.0"
   },
   "suggests": {
     "easyshulkerboxes": "*",
     "modmenu": "*"
   },
   "mixins": [
-    "chesttoshulker.mixins.json"
+    "lumenchesttoshulker.mixins.json"
   ],
-  "icon": "assets/chesttoshulker/icon.png"
+  "icon": "assets/lumenchesttoshulker/icon.png"
 }
