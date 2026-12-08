@@ -58,7 +58,13 @@ Only chests (also trapped), barrels and, if enabled, placed shulker boxes are to
 stands, crafters and chests with an unopened loot table are left alone.
 
 Stacks are merged into partial stacks first, so shulkers end up full (27/27) instead of full of half stacks.
-Shulker boxes themselves are never moved. Items stay in the chest if nothing fits, so nothing is ever lost.
+Shulker boxes themselves are never moved.
+
+Items stay in the chest if nothing fits, so nothing is ever lost.
+
+### With LumenBackpacks (optional, server side)
+
+If [LumenBackpacks](https://github.com/lumenmcsmp/LumenBackpacks) 0.1.0+ is installed, the shulker boxes inside the player's backpacks (the worn one first, then any carried) are filled too, with the same rules as the ones in the inventory: they are never emptied, and everything that cannot be placed stays in the chest. Inventory shulkers fill first, then the backpack ones. Empty shulkers stacked inside a backpack are not split (only stacks in the inventory are). It works while the backpack is open. Turn it off with `useBackpackShulkers: false`. The mod only uses LumenBackpacks' server API, loaded when the mod is present. To build from source, put `lumenbackpacks-<version>+26.3.jar` (from the LumenBackpacks build) in `libs/`. 
 
 ## Server config (`config/lumenchesttoshulker/config.json`)
 
@@ -72,6 +78,7 @@ Shulker boxes themselves are never moved. Items stay in the chest if nothing fit
 | `maxMicrosPerTick` | 1500 | Soft time budget per tick for moving items |
 | `cooldownTicks` | 40 | Wait between runs per player |
 | `includePlacedShulkers` | false | Also empty placed shulker boxes |
+| `useBackpackShulkers` | true | Also use the shulker boxes inside the player's [LumenBackpacks](https://github.com/lumenmcsmp/LumenBackpacks) backpack (worn or carried) as destinations. No effect without that mod |
 | `blacklist` / `whitelist` | `[]` | Server-wide filter (ids or `#tags`). A non-empty whitelist limits moves to matches |
 | `categories` | see below | Rules for the category mode, first match wins |
 

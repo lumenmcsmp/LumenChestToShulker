@@ -32,6 +32,8 @@ public final class ModConfig {
     public int cooldownTicks = 40;
     /** Also pull items out of placed shulker boxes. */
     public boolean includePlacedShulkers = false;
+    /** Also use the shulker boxes inside the player's LumenBackpacks backpack (worn or carried) as destinations. */
+    public boolean useBackpackShulkers = true;
     /** Entries ("minecraft:diamond" or "#minecraft:logs") that are never moved. */
     public List<String> blacklist = new ArrayList<>();
     /** If not empty, only matching items are moved. Same entry format as the blacklist. */

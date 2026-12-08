@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class ServerStressTest implements ModInitializer {
     private static final long MAX_TICK_NANOS = 50_000_000L;
 
-    private enum Stage { WAIT, RUN_1, RUN_2, RUN_3, RUN_4, DONE }
+    private enum Stage { WAIT, RUN_1, RUN_2, RUN_3, RUN_4, RUN_5, RUN_6, DONE }
 
     private final List<String> log = new ArrayList<>();
     private Stage stage = Stage.WAIT;
@@ -88,7 +88,9 @@ public class ServerStressTest implements ModInitializer {
                 case RUN_1 -> checkRun(server, dt, 1, Stage.RUN_2);
                 case RUN_2 -> checkRun(server, dt, 2, Stage.RUN_3);
                 case RUN_3 -> checkRun(server, dt, 3, Stage.RUN_4);
-                case RUN_4 -> checkRun(server, dt, 4, Stage.DONE);
+                case RUN_4 -> checkRun(server, dt, 4, Stage.RUN_5);
+                case RUN_5 -> checkRun(server, dt, 5, Stage.RUN_6);
+                case RUN_6 -> checkRun(server, dt, 6, Stage.DONE);
                 case DONE -> {}
             }
         } catch (Throwable t) {
@@ -101,12 +103,26 @@ public class ServerStressTest implements ModInitializer {
 
     private void prepareRun(int run, int shulkers) {
         if (run > 1) refill();
-        StressSupport.giveShulkers(player, shulkers);
+        if (run == 5) { // 2 in the inventory, 20 in the worn backpack (closed)
+            StressSupport.giveShulkers(player, 2);
+            BackpackStress.setup(player, 20, false);
+            player.getInventory().setItem(9, new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX));
+            player.getInventory().setItem(10, new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX));
+        } else if (run == 6) { // nothing in the inventory, 20 in the worn backpack, backpack OPEN while the job runs
+            // a FakePlayer has no connection and cannot open menus: use a detached real ServerPlayer like LumenBackpacks' own test
+            ServerPlayer old = player;
+            player = BackpackStress.menuPlayer(server(), old);
+            BackpackStress.setup(player, 20, true);
+        } else {
+            BackpackStress.setup(player, 0, false);
+            dev.lumenmc.backpacks.WornBackpack.set(player, ItemStack.EMPTY);
+            StressSupport.giveShulkers(player, shulkers);
+        }
         before = StressSupport.count(chests, player);
         last.set(null);
         maxJobTick = 0;
         jobTicks = 0;
-        GroupMode mode = run == 3 ? GroupMode.MIXED : GroupMode.PER_ITEM;
+        GroupMode mode = run == 3 || run == 6 ? GroupMode.MIXED : GroupMode.PER_ITEM;
         external.clear();
         positions = StressSupport.positions(chests);
         if (run == 4) before = StressSupport.countLive((ServerLevel) player.level(), positions, player, external);
@@ -114,6 +130,10 @@ public class ServerStressTest implements ModInitializer {
         log("run " + run + ": mode=" + mode + " shulkers=" + shulkers + " items=" + before.values().stream().mapToLong(l -> l).sum());
         LumenChestToShulker.startJob(player, new OrganizeJob.Options(mode, 12, mix, ItemMatcher.NONE, ItemMatcher.NONE),
                 last::set);
+    }
+
+    private MinecraftServer server() {
+        return player.level().getServer();
     }
 
     private void refill() {
@@ -171,6 +191,23 @@ public class ServerStressTest implements ModInitializer {
             if (p.state() != ProgressPayload.NO_SPACE) fail("run 2 should run out of space, state=" + p.state());
             if (p.shulkers() != 2 || p.leftover() <= 0) fail("run 2: expected 2 shulkers and leftovers");
             if (StressSupport.maxTypesPerShulker(player) != 1) fail("run 2: mixing without mix flag");
+        }
+        if (run == 5) {
+            long inBag = BackpackStress.itemsInShulkers(player);
+            log("run 5: items inside backpack shulkers=" + inBag + " maxTypesInBagShulker=" + BackpackStress.maxTypesPerShulker(player));
+            if (inBag <= 0) fail("run 5: backpack shulkers were not used");
+            if (BackpackStress.maxTypesPerShulker(player) > 1) fail("run 5: a backpack shulker was mixed in PER_ITEM mode");
+            if (p.shulkers() < 3) fail("run 5: expected inventory AND backpack shulkers, got " + p.shulkers());
+            boolean clutter = BackpackStress.contents(player).stream().anyMatch(x -> x.is(net.minecraft.world.item.Items.IRON_INGOT) && x.getCount() == 5);
+            if (!clutter) fail("run 5: the clutter stack inside the backpack changed");
+        }
+        if (run == 6) {
+            long inBag = BackpackStress.itemsInShulkers(player);
+            String mismatch = BackpackStress.menuMismatch(player);
+            log("run 6: items inside backpack shulkers=" + inBag + " menuMismatch=" + mismatch);
+            if (inBag <= 0) fail("run 6: backpack shulkers were not used while the backpack was open");
+            if (mismatch != null) fail("run 6: open backpack menu out of sync: " + mismatch);
+            player.closeContainer();
         }
         if (run == 3 && p.state() != ProgressPayload.DONE) fail("run 3 (mixed, 30 shulkers) should fit, state=" + p.state());
         if (failed) {

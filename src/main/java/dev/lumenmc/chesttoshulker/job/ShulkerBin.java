@@ -14,7 +14,20 @@ import java.util.Set;
 public final class ShulkerBin {
     public static final int SIZE = 27;
 
+    /**
+     * Where a shulker lives when it is not a plain inventory slot (e.g. inside a backpack). It always answers with the
+     * LIVE stack, so the real stack wins, exactly like an inventory slot. Implementations must be cheap to call.
+     */
+    public interface Backing {
+        /** The live shulker stack right now, or EMPTY if it is gone. The same instance until the next refresh. */
+        ItemStack current();
+
+        /** Called after the contents of {@link #current()} changed, to persist them (e.g. save the backpack). */
+        void saved();
+    }
+
     public final int inventorySlot;
+    private final Backing backing;
     private ItemStack shulker;
     private boolean usable = true;
     private final NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
@@ -27,8 +40,17 @@ public final class ShulkerBin {
 
     public ShulkerBin(int inventorySlot, ItemStack shulker, GroupMode mode) {
         this.inventorySlot = inventorySlot;
+        this.backing = null;
         this.mode = mode;
         load(shulker);
+    }
+
+    /** A bin whose shulker is found through {@code backing} instead of an inventory slot. */
+    public ShulkerBin(Backing backing, GroupMode mode) {
+        this.inventorySlot = -1;
+        this.backing = backing;
+        this.mode = mode;
+        load(backing.current());
     }
 
     /** True for a plain shulker box item stack (never a stack of several: they would share one contents list). */
@@ -58,12 +80,12 @@ public final class ShulkerBin {
     }
 
     /**
-     * Re-reads the shulker from the player's inventory. The player (or Easy Shulker Boxes) may have changed its
+     * Re-reads the shulker from the player's inventory (or its backing, e.g. a backpack; then {@code inv} is ignored). The player (or Easy Shulker Boxes) may have changed its
      * contents, moved it or dropped it since the last tick; the real stack always wins. A shulker that is gone stops
      * being used, so nothing is ever written into a stale copy.
      */
     public void refresh(net.minecraft.world.Container inv) {
-        ItemStack current = inv.getItem(inventorySlot);
+        ItemStack current = backing != null ? backing.current() : inv.getItem(inventorySlot);
         load(current);
         dirty = false;
         added.clear();
@@ -152,8 +174,10 @@ public final class ShulkerBin {
      */
     public void writeBack(net.minecraft.world.Container inv, java.util.function.Consumer<ItemStack> overflow) {
         if (!dirty) return;
-        if (usable && inv.getItem(inventorySlot) == shulker && isShulker(shulker)) {
+        ItemStack live = backing != null ? backing.current() : inv.getItem(inventorySlot);
+        if (usable && live == shulker && isShulker(shulker)) {
             shulker.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+            if (backing != null) backing.saved();
         } else {
             for (ItemStack a : added) overflow.accept(a);
         }

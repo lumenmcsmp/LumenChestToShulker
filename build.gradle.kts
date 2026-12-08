@@ -29,10 +29,20 @@ dependencies {
     compileOnly(files("libs/lumenui-${property("deps.lumenui")}+${property("deps.minecraft")}.jar"))
     localRuntime(files("libs/lumenui-${property("deps.lumenui")}+${property("deps.minecraft")}.jar"))
 
+    // LumenBackpacks: OPTIONAL. Only its server API is used (job/BackpackBins, loaded only when the mod is present).
+    // Release jar in libs/, not committed; see README.
+    compileOnly(files("libs/lumenbackpacks-${property("deps.lumenbackpacks")}+${property("deps.minecraft")}.jar"))
+    localRuntime(files("libs/lumenbackpacks-${property("deps.lumenbackpacks")}+${property("deps.minecraft")}.jar"))
+
     // Dev-only companions so the test runs mirror a real setup (Easy Shulker Boxes on client + server).
     localRuntime("maven.modrinth:easy-shulker-boxes:${property("deps.esb")}")
     localRuntime("maven.modrinth:puzzles-lib:${property("deps.puzzleslib")}")
     localRuntime("maven.modrinth:forge-config-api-port:${property("deps.fcap")}")
+}
+
+// The server test builds a real backpack, so its source set needs the API jar too.
+configurations.matching { it.name == "gametestCompileOnly" }.configureEach {
+    project.dependencies.add(name, project.files("libs/lumenbackpacks-${property("deps.lumenbackpacks")}+${property("deps.minecraft")}.jar"))
 }
 
 fabricApi {

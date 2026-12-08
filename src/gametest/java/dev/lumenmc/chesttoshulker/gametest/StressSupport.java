@@ -86,6 +86,7 @@ final class StressSupport {
                 add(m, s);
             }
         }
+        for (ItemStack s : BackpackStress.contents(player)) addDeep(m, s);
         return m;
     }
 
@@ -124,6 +125,7 @@ final class StressSupport {
         }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) addDeep(m, player.getInventory().getItem(i));
         for (ItemStack s : external) addDeep(m, s);
+        for (ItemStack s : BackpackStress.contents(player)) addDeep(m, s);
         BlockPos c0 = player.blockPosition();
         net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(c0).inflate(30);
         for (net.minecraft.world.entity.item.ItemEntity e

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- New: if LumenBackpacks is installed, the shulker boxes inside the player's backpacks (worn first, then carried) are also destinations, with the same rules as inventory shulkers (never emptied, nothing lost or duplicated, inventory ones fill first). Works with the backpack open. Stacks of empty shulkers inside a backpack are not split.
+- New server option `useBackpackShulkers` (default true); no effect without LumenBackpacks, which stays an optional dependency (only its server API is used).
+- Server test now also runs with a worn backpack (closed and open); conservation fuzz extended with backpack bins.
+
 ## 0.6.0
 - Renamed from ChestToShulker to LumenChestToShulker. Mod id is now `lumenchesttoshulker`, the jar is `lumenchesttoshulker-<version>+26.3.jar`, the Java package is `dev.lumenmc.chesttoshulker`.
 - Network channel ids moved to the `lumenchesttoshulker` namespace: client and server must both be 0.6.0; older jars stay inert.

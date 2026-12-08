@@ -61,6 +61,7 @@ public final class OrganizeJob {
     private int refCursor;
     private List<ShulkerBin> bins;
     private BinPlanner planner;
+    private BinLink backpack;
     private StackPeeler peeler;
     private int moved;
     private int leftover;
@@ -162,6 +163,12 @@ public final class OrganizeJob {
             ItemStack s = inv.getItem(i);
             if (ShulkerBin.isShulker(s)) bins.add(new ShulkerBin(i, s, mode));
         }
+        // Shulkers inside the equipped backpack come after the inventory ones, so those fill first.
+        backpack = BackpackGate.open(player, cfg.useBackpackShulkers);
+        if (backpack != null) {
+            backpack.begin();
+            bins.addAll(backpack.bins(mode));
+        }
         planner = new BinPlanner(bins, mode, mixOverflow);
         peeler = new StackPeeler(inv, bins, mode);
         planner.setExpander(() -> {
@@ -195,6 +202,7 @@ public final class OrganizeJob {
 
     private void moveStep() {
         // Re-read every shulker: the player may have changed, moved or dropped them since the last tick.
+        if (backpack != null) backpack.begin();
         for (ShulkerBin b : bins) b.refresh(player.getInventory());
         long deadline = System.nanoTime() + cfg.maxMicrosPerTick * 1000L;
         int stacks = 0;

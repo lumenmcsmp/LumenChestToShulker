@@ -70,10 +70,40 @@ class ConservationTest {
     /** Runs the same loop as OrganizeJob.moveStep: refresh, place a few stacks, write back, repeat. */
     private static List<ItemStack> run(SimpleContainer inv, SimpleContainer chest, GroupMode mode, boolean mix,
                                        Runnable betweenTicks) {
+        return run(inv, null, chest, mode, mix, betweenTicks);
+    }
+
+    /** A backpack stand-in: shulkers addressed by slot, saved counter instead of a real backpack. */
+    private static final class FakeBag {
+        final SimpleContainer slots = new SimpleContainer(27);
+        int saves;
+
+        ShulkerBin.Backing at(int slot) {
+            return new ShulkerBin.Backing() {
+                @Override
+                public ItemStack current() {
+                    return slots.getItem(slot);
+                }
+
+                @Override
+                public void saved() {
+                    saves++;
+                }
+            };
+        }
+    }
+
+    private static List<ItemStack> run(SimpleContainer inv, FakeBag bag, SimpleContainer chest, GroupMode mode, boolean mix,
+                                       Runnable betweenTicks) {
         List<ItemStack> dropped = new ArrayList<>();
         List<ShulkerBin> bins = new ArrayList<>();
         for (int i = StackPeeler.FIRST_SLOT; i < StackPeeler.END_SLOT; i++) {
             if (ShulkerBin.isShulker(inv.getItem(i))) bins.add(new ShulkerBin(i, inv.getItem(i), mode));
+        }
+        if (bag != null) {
+            for (int i = 0; i < 27; i++) {
+                if (ShulkerBin.isShulker(bag.slots.getItem(i))) bins.add(new ShulkerBin(bag.at(i), mode));
+            }
         }
         BinPlanner planner = new BinPlanner(bins, mode, mix);
         StackPeeler peeler = new StackPeeler(inv, bins, mode);
@@ -184,5 +214,74 @@ class ConservationTest {
         Map<Item, Long> after = plus(plus(total(inv, chest), total(dropped)), total(List.of(taken[0])));
         assertEquals(before, after);
         assertFalse(dropped.isEmpty());
+    }
+
+    @Test
+    void backpackShulkersAreBinsAndNothingIsLost() {
+        for (int seed = 0; seed < 300; seed++) {
+            Random r = new Random(1000 + seed);
+            SimpleContainer inv = new SimpleContainer(41);
+            for (int i = 0; i < 36; i++) if (r.nextInt(3) == 0) inv.setItem(i, new ItemStack(Items.APPLE, 1 + r.nextInt(30)));
+            for (int k = r.nextInt(3); k > 0; k--) inv.setItem(9 + r.nextInt(27), new ItemStack(Items.SHULKER_BOX));
+            FakeBag bag = new FakeBag();
+            int boxes = r.nextInt(6);
+            for (int k = 0; k < boxes; k++) bag.slots.setItem(r.nextInt(24), new ItemStack(Items.SHULKER_BOX));
+            // non-shulker clutter and a stack of empty shulkers inside the bag: must stay exactly as they are
+            bag.slots.setItem(26, new ItemStack(Items.IRON_INGOT, 5));
+            if (r.nextBoolean()) bag.slots.setItem(25, new ItemStack(Items.SHULKER_BOX, 7));
+            ItemStack clutter = bag.slots.getItem(26).copy();
+            ItemStack stackedCopy = bag.slots.getItem(25).copy();
+            SimpleContainer chest = chest(r, 10 + r.nextInt(45));
+            Map<Item, Long> before = total(inv, bag.slots, chest);
+
+            GroupMode mode = GroupMode.values()[r.nextInt(GroupMode.values().length)];
+            List<ItemStack> dropped = run(inv, bag, chest, mode, r.nextBoolean(), null);
+
+            assertEquals(before, plus(total(inv, bag.slots, chest), total(dropped)), "seed " + seed);
+            assertTrue(ItemStack.matches(clutter, bag.slots.getItem(26)), "bag clutter changed, seed " + seed);
+            assertTrue(ItemStack.matches(stackedCopy, bag.slots.getItem(25)), "stacked shulkers in the bag were peeled, seed " + seed);
+            for (int i = 0; i < 27; i++) {
+                ItemStack s = bag.slots.getItem(i);
+                if (ShulkerBin.isShulker(s)) assertEquals(1, s.getCount());
+            }
+        }
+    }
+
+    @Test
+    void backpackShulkersFillAfterInventoryOnes() {
+        SimpleContainer inv = new SimpleContainer(41);
+        inv.setItem(9, new ItemStack(Items.SHULKER_BOX));
+        FakeBag bag = new FakeBag();
+        bag.slots.setItem(3, new ItemStack(Items.SHULKER_BOX));
+        SimpleContainer chest = new SimpleContainer(54);
+        for (int i = 0; i < 40; i++) chest.setItem(i, new ItemStack(Items.STONE, 64)); // more than one shulker (27)
+        Map<Item, Long> before = total(inv, bag.slots, chest);
+        List<ItemStack> dropped = run(inv, bag, chest, GroupMode.PER_ITEM, false, null);
+        assertEquals(before, plus(total(inv, bag.slots, chest), total(dropped)));
+        assertTrue(dropped.isEmpty());
+        assertEquals(27 * 64L, total(inv).getOrDefault(Items.STONE, 0L), "inventory shulker fills first");
+        assertEquals(13 * 64L, total(bag.slots).getOrDefault(Items.STONE, 0L), "the rest goes into the backpack shulker");
+        assertTrue(bag.saves > 0, "the backpack was told to save");
+        for (int i = 0; i < 54; i++) assertTrue(chest.getItem(i).isEmpty());
+    }
+
+    @Test
+    void backpackShulkerRemovedMidRunDropsInsteadOfVanishing() {
+        SimpleContainer inv = new SimpleContainer(41);
+        FakeBag bag = new FakeBag();
+        bag.slots.setItem(4, new ItemStack(Items.SHULKER_BOX));
+        SimpleContainer chest = new SimpleContainer(54);
+        for (int i = 0; i < 20; i++) chest.setItem(i, new ItemStack(Items.STONE, 64));
+        Map<Item, Long> before = total(inv, bag.slots, chest);
+        ItemStack[] taken = new ItemStack[1];
+        List<ItemStack> dropped = run(inv, bag, chest, GroupMode.PER_ITEM, false, () -> {
+            if (taken[0] == null) { // the player drags the shulker out of the backpack mid-tick
+                taken[0] = bag.slots.getItem(4);
+                bag.slots.setItem(4, ItemStack.EMPTY);
+            }
+        });
+        assertEquals(before, plus(plus(total(inv, bag.slots, chest), total(dropped)), total(List.of(taken[0]))));
+        assertFalse(dropped.isEmpty());
+        assertEquals(0, bag.saves, "nothing may be written into the stale shulker");
     }
 }
