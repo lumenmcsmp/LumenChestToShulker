@@ -1,5 +1,6 @@
 package dev.lumenmc.chesttoshulker.job;
 
+import dev.lumenmc.chesttoshulker.filter.SpecialItems;
 import dev.lumenmc.chesttoshulker.group.GroupMode;
 import dev.lumenmc.chesttoshulker.group.Grouper;
 import net.minecraft.core.NonNullList;
@@ -112,8 +113,18 @@ public final class ShulkerBin {
         return usable && keys.isEmpty() || (keys.size() == 1 && keys.contains(key)) || mode == GroupMode.MIXED;
     }
 
+    /** Never a backpack; and a mirror must not disappear into the box that holds real compasses. */
+    private boolean refuses(ItemStack stack) {
+        if (SpecialItems.carriesBackpack(stack)) return true;
+        if (!SpecialItems.isOwnType(stack)) return false;
+        for (ItemStack s : items) {
+            if (!s.isEmpty() && s.is(stack.getItem()) && !SpecialItems.isOwnType(s)) return true;
+        }
+        return false;
+    }
+
     public boolean hasRoomFor(ItemStack stack) {
-        if (!usable) return false;
+        if (!usable || refuses(stack)) return false;
         for (ItemStack s : items) {
             if (s.isEmpty()) return true;
             if (s.getCount() < s.getMaxStackSize() && ItemStack.isSameItemSameComponents(s, stack)) return true;
@@ -124,7 +135,7 @@ public final class ShulkerBin {
     /** Inserts as much as fits; returns what is left over. Fills partial stacks first. */
     public ItemStack insert(ItemStack stack) {
         ItemStack rest = stack.copy();
-        if (!usable) return rest;
+        if (!usable || refuses(rest)) return rest;
         int before = rest.getCount();
         for (int i = 0; i < SIZE && !rest.isEmpty(); i++) {
             ItemStack s = items.get(i);

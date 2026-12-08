@@ -58,7 +58,7 @@ Only chests (also trapped), barrels and, if enabled, placed shulker boxes are to
 stands, crafters and chests with an unopened loot table are left alone.
 
 Stacks are merged into partial stacks first, so shulkers end up full (27/27) instead of full of half stacks.
-Shulker boxes themselves are never moved. Only shulkers in the main inventory (not the hotbar) are used as destinations.
+Shulker boxes themselves are never moved. Neither are LumenBackpacks backpacks (or anything carrying one). LumenMirror items and backpack power items are their own type: include/whitelist entries for the base item do not pick them up, and they never join a shulker holding that base item. Only shulkers in the main inventory (not the hotbar) are used as destinations.
 
 Items stay in the chest if nothing fits, so nothing is ever lost.
 

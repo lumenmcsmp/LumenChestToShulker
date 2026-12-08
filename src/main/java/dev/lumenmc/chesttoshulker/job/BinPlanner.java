@@ -1,5 +1,6 @@
 package dev.lumenmc.chesttoshulker.job;
 
+import dev.lumenmc.chesttoshulker.filter.SpecialItems;
 import dev.lumenmc.chesttoshulker.group.GroupMode;
 import dev.lumenmc.chesttoshulker.group.Grouper;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +27,7 @@ public final class BinPlanner {
 
     /** Places the stack; returns the remainder that did not fit anywhere. */
     public ItemStack place(ItemStack stack) {
+        if (SpecialItems.carriesBackpack(stack)) return stack; // before any shulker is peeled for it
         String key = Grouper.key(stack, mode);
         ItemStack rest = stack;
         // 1) bins already dedicated to this group (non-empty first -> compact)

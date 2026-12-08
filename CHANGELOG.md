@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.4
+No network or config format change.
+- Fixed: a LumenBackpacks backpack sitting in a chest (or a chest item or bundle carrying one) was moved into a shulker. It now stays where it is. Detected by `custom_data` only, LumenBackpacks is not needed.
+- LumenMirror mirrors and markers and LumenBackpacks power items are now their own type: separate group in per-item mode, category rules and include/whitelist entries naming the base item do not pick them up (exclude/blacklist still protect them), and they never go into a shulker that holds the ordinary base item.
+- Tests: both cases in the server test.
+
 ## 0.7.3
 - Fix: the keybinds category showed the raw translation key in Controls (the lang key was `key.categories.lumenchesttoshulker`, the game looks up `key.category.lumenchesttoshulker.main`). English and Spanish fixed.
 - Docs: README now matches the code (button position, chests opened by others are not skipped, stacked empty shulkers are peeled one at a time, hotbar shulkers are not used).

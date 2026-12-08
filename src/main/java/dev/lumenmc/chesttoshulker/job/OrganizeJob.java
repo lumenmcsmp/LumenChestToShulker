@@ -6,6 +6,7 @@ import dev.lumenmc.chesttoshulker.group.GroupMode;
 import dev.lumenmc.chesttoshulker.group.Grouper;
 import dev.lumenmc.chesttoshulker.net.ProgressPayload;
 import dev.lumenmc.chesttoshulker.filter.ItemMatcher;
+import dev.lumenmc.chesttoshulker.filter.SpecialItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -195,9 +196,12 @@ public final class OrganizeJob {
 
     private boolean movable(ItemStack s) {
         if (ShulkerBin.isShulker(s) || !s.getItem().canFitInsideContainerItems()) return false;
+        if (SpecialItems.carriesBackpack(s)) return false;
+        // Block lists naming the base item still protect a mirror or power item; allow lists do not pick it up.
         if (serverBlack.matches(s) || exclude.matches(s)) return false;
-        if (!serverWhite.isEmpty() && !serverWhite.matches(s)) return false;
-        return include.isEmpty() || include.matches(s);
+        boolean own = SpecialItems.isOwnType(s);
+        if (!serverWhite.isEmpty() && (own || !serverWhite.matches(s))) return false;
+        return include.isEmpty() || !own && include.matches(s);
     }
 
     private void moveStep() {

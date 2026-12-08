@@ -2,6 +2,7 @@ package dev.lumenmc.chesttoshulker.group;
 
 import dev.lumenmc.chesttoshulker.data.ModConfig;
 import dev.lumenmc.chesttoshulker.filter.ItemMatcher;
+import dev.lumenmc.chesttoshulker.filter.SpecialItems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
@@ -36,15 +37,18 @@ public final class Grouper {
 
     public static String key(ItemStack stack, GroupMode mode) {
         return switch (mode) {
-            case PER_ITEM -> itemId(stack);
+            case PER_ITEM -> {
+                String own = SpecialItems.ownType(stack); // a mirror is not "a compass"
+                yield own == null ? itemId(stack) : itemId(stack) + "#" + own;
+            }
             case BY_CATEGORY -> category(stack);
             case MIXED -> MIXED_KEY;
         };
     }
 
     public static String category(ItemStack stack) {
-        for (Rule r : rules) {
-            if (r.matcher().matches(stack)) return r.name();
+        for (Rule r : rules) { // rules name base items, which says nothing about a mirror or power item
+            if (!SpecialItems.isOwnType(stack) && r.matcher().matches(stack)) return r.name();
         }
         if (stack.has(DataComponents.FOOD)) return "food";
         if (stack.isDamageableItem()) return "gear";

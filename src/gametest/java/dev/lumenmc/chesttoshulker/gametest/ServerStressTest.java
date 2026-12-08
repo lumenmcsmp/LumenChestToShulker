@@ -71,6 +71,8 @@ public class ServerStressTest implements ModInitializer {
                     ServerLevel level = server.overworld();
                     BlockPos center = StressSupport.groundCenter(level, 1000, 1000);
                     player = FakePlayer.get(level);
+                    new SpecialItemsCheck(player, this::fail).run();
+                    log("special items checked");
                     player.setPos(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
                     chests = StressSupport.buildChests(level, center, 12, 3, 42L);
                     log("chests built: " + chests.size());
