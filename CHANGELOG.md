@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3
+- Fix: the keybinds category showed the raw translation key in Controls (the lang key was `key.categories.lumenchesttoshulker`, the game looks up `key.category.lumenchesttoshulker.main`). English and Spanish fixed.
+- Docs: README now matches the code (button position, chests opened by others are not skipped, stacked empty shulkers are peeled one at a time, hotbar shulkers are not used).
+- Tests: translation files are checked for equal keys and the keys the game looks up; one shared, synchronized Minecraft bootstrap for the unit tests with a fixed class order; the server test gained run 9 (named/coloured shulkers with content, a stack of 16 empty shulkers with 3 free slots, items with components, non-stackable items, an untouched ender chest and placed shulker, counted by item AND components) and run 10 (player walks away mid-job: clean cancel). The server test port can be set with `-Pservertest.port=N` (default 25816).
+
 ## 0.7.2
 - Compatible with LumenBackpacks 0.4.0 (27/54/81/108 slots with scrolling): shulkers in any slot, including hidden rows, are found and used. The optional dependency is now `>=0.4.0`.
 - Tests: new server-test runs with a 108-slot backpack whose shulkers sit only in slots above 54, closed and open (item conservation by count).

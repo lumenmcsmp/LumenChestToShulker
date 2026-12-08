@@ -1,5 +1,5 @@
 {
-  "key.categories.lumenchesttoshulker": "LumenChestToShulker",
+  "key.category.lumenchesttoshulker.main": "LumenChestToShulker",
   "key.lumenchesttoshulker.run": "Move nearby chests into shulkers",
   "key.lumenchesttoshulker.panel": "Open LumenChestToShulker panel",
   "lumenchesttoshulker.cooldown": "Wait a moment before running again",

@@ -143,6 +143,43 @@ final class StressSupport {
         else add(m, s);
     }
 
+    /** Exact key: item plus every component except the shulker's contents (those are counted one by one). */
+    static String exactKey(ItemStack s) {
+        ItemStack c = s.copyWithCount(1);
+        c.remove(DataComponents.CONTAINER);
+        return BuiltInRegistries.ITEM.getKey(c.getItem()) + "#" + ItemStack.hashItemAndComponents(c);
+    }
+
+    private static void addExact(Map<String, Long> m, ItemStack s) {
+        if (s.isEmpty()) return;
+        m.merge(exactKey(s), (long) s.getCount(), Long::sum);
+        ItemContainerContents contents = s.get(DataComponents.CONTAINER);
+        if (contents != null) contents.nonEmptyItemCopyStream().forEach(inner -> addExact(m, inner));
+    }
+
+    /**
+     * Counts every item by item AND components, shulker contents included: live chests, the whole player inventory,
+     * the ender chest, the worn backpack, and item entities within 40 blocks of {@code around} (chest blocks excepted).
+     */
+    static Map<String, Long> countExact(ServerLevel level, List<BlockPos> chestPositions, ServerPlayer player, BlockPos around) {
+        Map<String, Long> m = new TreeMap<>();
+        for (BlockPos pos : chestPositions) {
+            if (level.getBlockEntity(pos) instanceof Container c) {
+                for (int i = 0; i < c.getContainerSize(); i++) addExact(m, c.getItem(i));
+            }
+        }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) addExact(m, player.getInventory().getItem(i));
+        for (int i = 0; i < player.getEnderChestInventory().getContainerSize(); i++) addExact(m, player.getEnderChestInventory().getItem(i));
+        for (ItemStack s : BackpackStress.contents(player)) addExact(m, s);
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(around).inflate(40);
+        for (net.minecraft.world.entity.item.ItemEntity e
+                : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            if (e.getItem().is(Items.CHEST)) continue;
+            addExact(m, e.getItem());
+        }
+        return m;
+    }
+
     static List<BlockPos> positions(List<Container> chests) {
         List<BlockPos> out = new ArrayList<>();
         for (Container c : chests) out.add(((BlockEntity) c).getBlockPos());

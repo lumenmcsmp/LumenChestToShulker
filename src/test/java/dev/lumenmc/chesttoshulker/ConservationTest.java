@@ -32,12 +32,7 @@ class ConservationTest {
 
     @BeforeAll
     static void boot() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-        DataComponentMap plain = DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build();
-        BuiltInRegistries.ITEM.listElements().forEach(h -> {
-            if (!h.areComponentsBound()) h.bindComponents(plain);
-        });
+        McBoot.boot();
     }
 
     private static void add(Map<Item, Long> m, ItemStack s) {

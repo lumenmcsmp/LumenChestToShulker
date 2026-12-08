@@ -22,7 +22,7 @@ does the moving, the client only sends a request and shows progress. In singlepl
 
 ## Use
 
-- **Inventory button** (chest-to-shulker icon): outside the inventory window, on the left, level with its bottom edge. It follows
+- **Inventory button** (chest-to-shulker icon): outside the inventory window, on the left, level with its top edge. It follows
   the window when the recipe book opens, and stays out of the way of mods that use the top-right.
 - **Keys** (unbound by default; assign them in Controls): one runs with your saved settings, the other opens the panel.
 - **Result pop-up**: when a run ends you get a toast with what happened: items moved from how many chests into how
@@ -58,7 +58,7 @@ Only chests (also trapped), barrels and, if enabled, placed shulker boxes are to
 stands, crafters and chests with an unopened loot table are left alone.
 
 Stacks are merged into partial stacks first, so shulkers end up full (27/27) instead of full of half stacks.
-Shulker boxes themselves are never moved.
+Shulker boxes themselves are never moved. Only shulkers in the main inventory (not the hotbar) are used as destinations.
 
 Items stay in the chest if nothing fits, so nothing is ever lost.
 
@@ -96,7 +96,7 @@ the error is logged and the previous settings stay.
 The work is server side and never opens a chest GUI:
 
 1. **Scan**: the cube around you is read in slices (`scanBlocksPerTick`), only in loaded chunks. Locked chests,
-   chests blocked from above, chests opened by others, loot chests and spots you may not interact with are skipped.
+   chests blocked from above, loot chests and spots you may not interact with (spawn protection, world border) are skipped. Ender chests are never touched.
 2. **Move**: stacks are moved in batches. Each tick stops at `maxStacksPerTick` or `maxMicrosPerTick`, then the
    touched shulkers are written back once and one inventory sync is sent.
 3. The job is cancelled if you die, leave the area or change dimension. Only one job per player runs at a time.
@@ -111,7 +111,7 @@ things that happen in between:
   Easy Shulker Boxes are respected, and a shulker you dropped or moved is simply no longer used.
 - A chest that was broken or unloaded after the scan is never read again (its old item list would duplicate the
   items it just dropped).
-- Stacks of more than one shulker (they would share one contents list) are ignored.
+- A stack of several empty shulkers (for example from LumenStackableShulkers) is used one box at a time: one is taken out into a free main-inventory slot, the rest of the stack stays where it is. With no free slot the stack is left alone. Filled shulkers are never stacked, so they are never split.
 - If anything throws, the job stops; the state is consistent at every tick boundary.
 
 `runServerTest` run 4 breaks 40 chests, takes one shulker out of the inventory, empties another and adds items to a

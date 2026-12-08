@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class ServerStressTest implements ModInitializer {
     private static final long MAX_TICK_NANOS = 50_000_000L;
 
-    private enum Stage { WAIT, RUN_1, RUN_2, RUN_3, RUN_4, RUN_5, RUN_6, RUN_7, RUN_8, DONE }
+    private enum Stage { WAIT, RUN_1, RUN_2, RUN_3, RUN_4, RUN_5, RUN_6, RUN_7, RUN_8, RUN_9, RUN_10, DONE }
 
     private final List<String> log = new ArrayList<>();
     private Stage stage = Stage.WAIT;
@@ -48,6 +48,7 @@ public class ServerStressTest implements ModInitializer {
     private boolean failed;
     private final List<ItemStack> external = new ArrayList<>();
     private List<BlockPos> positions;
+    private BlockPos runCenter;
 
     @Override
     public void onInitialize() {
@@ -92,7 +93,9 @@ public class ServerStressTest implements ModInitializer {
                 case RUN_5 -> checkRun(server, dt, 5, Stage.RUN_6);
                 case RUN_6 -> checkRun(server, dt, 6, Stage.RUN_7);
                 case RUN_7 -> checkRun(server, dt, 7, Stage.RUN_8);
-                case RUN_8 -> checkRun(server, dt, 8, Stage.DONE);
+                case RUN_8 -> checkRun(server, dt, 8, Stage.RUN_9);
+                case RUN_9 -> checkRun(server, dt, 9, Stage.RUN_10);
+                case RUN_10 -> checkRun(server, dt, 10, Stage.DONE);
                 case DONE -> {}
             }
         } catch (Throwable t) {
@@ -121,12 +124,20 @@ public class ServerStressTest implements ModInitializer {
             ServerPlayer old = player;
             player = BackpackStress.menuPlayer(server(), old);
             BackpackStress.setup(player, 20, true, 60);
+        } else if (run == 9) {
+            hardCases();
+        } else if (run == 10) {
+            BackpackStress.setup(player, 0, false);
+            dev.lumenmc.backpacks.WornBackpack.set(player, ItemStack.EMPTY);
+            StressSupport.giveShulkers(player, 30);
         } else {
             BackpackStress.setup(player, 0, false);
             dev.lumenmc.backpacks.WornBackpack.set(player, ItemStack.EMPTY);
             StressSupport.giveShulkers(player, shulkers);
         }
         before = StressSupport.count(chests, player);
+        runCenter = player.blockPosition();
+        if (run >= 9) before = StressSupport.countExact((ServerLevel) player.level(), StressSupport.positions(chests), player, runCenter);
         last.set(null);
         maxJobTick = 0;
         jobTicks = 0;
@@ -155,12 +166,18 @@ public class ServerStressTest implements ModInitializer {
         jobTicks++;
         maxJobTick = Math.max(maxJobTick, tickNanos);
         if (run == 4 && jobTicks == 7 && LumenChestToShulker.hasJob(player.getUUID())) interfere();
+        if (run == 10 && jobTicks == 4 && LumenChestToShulker.hasJob(player.getUUID())) {
+            player.setPos(player.getX() + 60, player.getY(), player.getZ()); // walks away mid-job: the job must cancel cleanly
+        }
         if (LumenChestToShulker.hasJob(player.getUUID())) {
             if (jobTicks > 20 * 120) fail("job did not finish in 2 minutes");
             return;
         }
         ProgressPayload p = last.get();
-        Map<String, Long> after = run == 4
+        if (run == 10) player.setPos(runCenter.getX() + 0.5, runCenter.getY(), runCenter.getZ() + 0.5);
+        Map<String, Long> after = run >= 9
+                ? StressSupport.countExact((ServerLevel) player.level(), StressSupport.positions(chests), player, runCenter)
+                : run == 4
                 ? StressSupport.countLive((ServerLevel) player.level(), positions, player, external)
                 : StressSupport.count(chests, player);
         boolean conserved = before.equals(after);
@@ -232,6 +249,10 @@ public class ServerStressTest implements ModInitializer {
                 player.closeContainer();
             }
         }
+        if (run == 9) checkHardCases(p);
+        if (run == 10) {
+            if (p.state() != ProgressPayload.CANCELLED) fail("run 10: walking away should cancel the job, state=" + p.state());
+        }
         if (run == 3 && p.state() != ProgressPayload.DONE) fail("run 3 (mixed, 30 shulkers) should fit, state=" + p.state());
         if (failed) {
             finish();
@@ -243,6 +264,84 @@ public class ServerStressTest implements ModInitializer {
         }
         stage = next;
         prepareRun(run + 1, run == 1 ? 2 : 30);
+    }
+
+    private static ItemStack named(ItemStack s, String name) {
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name));
+        return s;
+    }
+
+    private static ItemStack boxWith(ItemStack box, ItemStack... inside) {
+        java.util.List<ItemStack> l = new ArrayList<>(java.util.List.of(inside));
+        box.set(net.minecraft.core.component.DataComponents.CONTAINER,
+                net.minecraft.world.item.component.ItemContainerContents.fromItems(l));
+        return box;
+    }
+
+    /** Run 9: named/coloured shulkers with content, a stack of 16 empty ones with 3 free slots, items with components, non-stackables, an ender chest. */
+    private void hardCases() {
+        ServerLevel level = (ServerLevel) player.level();
+        BackpackStress.setup(player, 0, false);
+        dev.lumenmc.backpacks.WornBackpack.set(player, ItemStack.EMPTY);
+        var inv = player.getInventory();
+        inv.clearContent();
+        for (int i = 9; i < 36; i++) inv.setItem(i, new ItemStack(net.minecraft.world.item.Items.APPLE, 3));
+        // a named, coloured shulker with mixed content (never accepts in PER_ITEM), one holding only stone, a stack of 16 empty ones
+        inv.setItem(9, boxWith(named(new ItemStack(net.minecraft.world.item.Items.DYED_SHULKER_BOX.red()), "Mi caja"),
+                new ItemStack(net.minecraft.world.item.Items.STONE, 10), new ItemStack(net.minecraft.world.item.Items.APPLE, 3)));
+        inv.setItem(10, boxWith(named(new ItemStack(net.minecraft.world.item.Items.DYED_SHULKER_BOX.blue()), "Solo piedra"),
+                new ItemStack(net.minecraft.world.item.Items.STONE, 20)));
+        ItemStack stack16 = new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX, 16);
+        stack16.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 16);
+        inv.setItem(11, stack16);
+        for (int i = 12; i < 15; i++) inv.setItem(i, ItemStack.EMPTY); // only 3 free slots for peeled shulkers
+        // chests: variants that must never be merged with each other
+        int n = 0;
+        for (Container c : chests) {
+            if (n++ >= 60) break;
+            ItemStack named = named(new ItemStack(net.minecraft.world.item.Items.STONE, 40), "Piedra A");
+            ItemStack sword = new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+            sword.setDamageValue(1 + n % 7);
+            ItemStack shulkerLike = new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 64);
+            if (c.getItem(20).isEmpty()) c.setItem(20, named);
+            if (c.getItem(21).isEmpty()) c.setItem(21, sword);
+            if (c.getItem(22).isEmpty()) c.setItem(22, shulkerLike);
+            c.setChanged();
+        }
+        // ender chest next to the player with items in the player's own ender inventory: must stay untouched
+        BlockPos c0 = player.blockPosition();
+        player.getEnderChestInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 9));
+        level.setBlock(c0.offset(2, 1, 0), net.minecraft.world.level.block.Blocks.ENDER_CHEST.defaultBlockState(), 2);
+        // a placed shulker with stone inside: includePlacedShulkers is false, so it stays as it is
+        level.setBlock(c0.offset(4, 1, 0), net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(), 2);
+        if (level.getBlockEntity(c0.offset(4, 1, 0)) instanceof Container placed) {
+            placed.setItem(0, new ItemStack(net.minecraft.world.item.Items.STONE, 33));
+        }
+        hardPlaced = c0.offset(4, 1, 0);
+    }
+
+    private BlockPos hardPlaced;
+
+    private void checkHardCases(ProgressPayload p) {
+        var inv = player.getInventory();
+        ItemStack red = inv.getItem(9), blue = inv.getItem(10);
+        if (!ShulkerBinCheck.isNamed(red, "Mi caja")) fail("run 9: the named red shulker lost its name");
+        if (!ShulkerBinCheck.isNamed(blue, "Solo piedra")) fail("run 9: the named blue shulker lost its name");
+        if (!red.is(net.minecraft.world.item.Items.DYED_SHULKER_BOX.red()) || !blue.is(net.minecraft.world.item.Items.DYED_SHULKER_BOX.blue())) {
+            fail("run 9: shulker colors changed");
+        }
+        long stoneInRed = ShulkerBinCheck.count(red, net.minecraft.world.item.Items.STONE);
+        if (stoneInRed != 10) fail("run 9: the mixed shulker should stay as it was in PER_ITEM mode, stone=" + stoneInRed);
+        if (player.getEnderChestInventory().getItem(0).getCount() != 9) fail("run 9: the ender chest inventory changed");
+        if (((ServerLevel) player.level()).getBlockEntity(hardPlaced) instanceof Container placed
+                && placed.getItem(0).getCount() != 33) fail("run 9: a placed shulker was emptied with includePlacedShulkers=false");
+        long boxes = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (dev.lumenmc.chesttoshulker.job.ShulkerBin.isShulker(s) || dev.lumenmc.chesttoshulker.job.ShulkerBin.isStackedEmpty(s)) boxes += s.getCount();
+        }
+        if (boxes != 18) fail("run 9: shulker count changed, expected 2 named + 16 stacked = 18, got " + boxes);
+        log("run 9: boxes=" + boxes + " leftover=" + p.leftover() + " state=" + p.state());
     }
 
     /** Things a player or the world can do while a job runs. None of them may lose or duplicate an item. */

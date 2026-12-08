@@ -1,5 +1,5 @@
 {
-  "key.categories.lumenchesttoshulker": "LumenChestToShulker",
+  "key.category.lumenchesttoshulker.main": "LumenChestToShulker",
   "key.lumenchesttoshulker.run": "Guardar cofres cercanos en shulkers",
   "key.lumenchesttoshulker.panel": "Abrir panel de LumenChestToShulker",
   "lumenchesttoshulker.cooldown": "Esperá un momento antes de volver a usarlo",
